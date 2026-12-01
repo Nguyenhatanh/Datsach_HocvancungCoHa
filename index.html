@@ -319,6 +319,20 @@ img{max-width:100%}
 .step button:hover{background:#f3ebdd}
 .step span{min-width:28px;text-align:center;font:700 17px var(--num);color:#2a3f3a}
 @media(max-width:600px){.xitem{padding:12px;gap:10px}.xitem img{width:38px}.xi b{font-size:14px}.step button{width:38px;height:38px}}
+
+/* ===== ẢNH CHUYỂN KHOẢN MINH CHỨNG ===== */
+.proof{margin-top:26px;padding-top:22px;border-top:1px dashed #d3c2a2;text-align:left}
+.proof .f{font-size:17px}
+.proof .opt-tag{font:600 13px var(--head);color:#8a948f;margin-left:6px}
+.drop{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:22px 16px;border:2px dashed #b9b2a2;border-radius:18px;background:var(--card);color:var(--teal-d);font:600 16px var(--body);cursor:pointer;transition:border-color .2s,background .2s}
+.drop:hover,.drop.drag{border-color:var(--teal);background:#f0f6f4}
+.drop svg{width:26px;height:26px;flex:none}
+.proofprev{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1.5px solid var(--teal);border-radius:18px;background:#f0f6f4}
+.proofprev img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none;background:#fff;border:1px solid var(--line)}
+.proofprev .pi{flex:1;min-width:0}
+.proofprev b{display:block;font:700 15px var(--head);color:#2a3f3a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proofprev small{display:block;color:var(--ok);font-weight:600;font-size:14px}
+.proofprev button{flex:none;border:1px solid var(--line);background:#fff;color:var(--price);border-radius:12px;padding:10px 14px;font:600 14px var(--head);cursor:pointer}
 </style>
 </head>
 <body>
@@ -449,6 +463,15 @@ img{max-width:100%}
         <div class="row"><span>Nội dung chuyển khoản</span><b id="bankNote"></b></div>
         <div class="qrcap">Quét mã để chuyển khoản — đã có sẵn số tiền và nội dung</div>
         <div id="qrBox"></div>
+
+        <div class="proof" id="proofBox">
+          <label class="f" id="proofLabel" for="proofBtn"></label>
+          <div class="hint" id="proofHint"></div>
+          <input type="file" id="proofFile" accept="image/*" hidden>
+          <button type="button" class="drop" id="proofBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="M7.5 9.5 12 5l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Chọn ảnh từ máy</span></button>
+          <div class="proofprev" id="proofPrev" hidden><img id="proofImg" alt="Ảnh chuyển khoản"><div class="pi"><b id="proofName"></b><small id="proofInfo"></small></div><button type="button" id="proofDel">Xóa</button></div>
+          <div class="err" id="proofErr" role="alert"></div>
+        </div>
       </div>
 
       <div class="err" id="err" role="alert"></div>
@@ -622,6 +645,13 @@ const CONFIG = {
     label: "Bạn có muốn mua thêm sách khác không?",
     hint: "Chọn số lượng cuốn muốn nhận cùng đơn — gộp một đơn, một lần giao hàng.",
     discountPercent: 0       // giảm giá % cho sách mua kèm (0 = không giảm). Ví dụ 10 = giảm 10%
+  },
+
+  // ---- Ảnh chuyển khoản minh chứng (khách tải lên sau mã QR) ----
+  proof: {
+    label: "Ảnh chuyển khoản minh chứng",
+    hint: "Chuyển khoản xong, chụp màn hình giao dịch và tải lên đây để tác giả xác nhận đơn nhanh hơn. Chưa chuyển thì bỏ qua, gửi ảnh qua Zalo sau.",
+    required: false          // true = bắt buộc phải có ảnh mới gửi được đơn
   },
 
   // ---- Khu đặt sách (dùng chung cho mọi quyển) ----
@@ -835,10 +865,48 @@ function refresh(){
   } else ph("Nhập họ tên và số điện thoại để hiện mã QR");
 }
 
+/* ----- Ảnh minh chứng: chọn ảnh -> nén (JPEG, tối đa 1400px) -> gửi kèm đơn ----- */
+let proof = null, proofBusy = false;
+function compressImage(file, maxEdge){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      try {
+        const k = Math.min(1, maxEdge / Math.max(im.naturalWidth, im.naturalHeight));
+        const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
+        let q = .85, out = c.toDataURL("image/jpeg", q);
+        while (out.length * .75 > 700 * 1024 && q > .45) { q -= .1; out = c.toDataURL("image/jpeg", q); }
+        resolve({mime: "image/jpeg", data: out.split(",")[1], preview: out, bytes: Math.round(out.length * .75)});
+      } catch (e) { reject(e); } finally { URL.revokeObjectURL(url); }
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error("decode")); };
+    im.src = url;
+  });
+}
+function setProof(p){
+  proof = p;
+  $("proofPrev").hidden = !p; $("proofBtn").hidden = !!p;
+  if (p) { $("proofImg").src = p.preview; $("proofName").textContent = p.name; $("proofInfo").textContent = `Đã chọn · ${Math.max(1, Math.round(p.bytes / 1024))} KB`; }
+  $("proofErr").textContent = "";
+}
+async function onProofFile(file){
+  if (!file) return;
+  if (!/^image\//.test(file.type)) { $("proofErr").textContent = "Vui lòng chọn file ảnh (JPG, PNG…)."; return; }
+  if (file.size > 25 * 1024 * 1024) { $("proofErr").textContent = "Ảnh quá lớn (trên 25 MB), vui lòng chọn ảnh khác."; return; }
+  proofBusy = true; $("proofBtn").disabled = true; $("proofErr").textContent = "Đang xử lý ảnh…";
+  try { const p = await compressImage(file, 1400); p.name = file.name; setProof(p); }
+  catch (e) { $("proofErr").textContent = "Không đọc được ảnh này (có thể là định dạng HEIC). Hãy chụp màn hình giao dịch rồi chọn lại."; }
+  finally { proofBusy = false; $("proofBtn").disabled = false; $("proofFile").value = ""; }
+}
+
 function validate(){
   const email = $("email").value.trim(), name = $("name").value.trim(),
         phone = $("phone").value.replace(/\s/g,""), addr = $("address").value.trim();
   if (!current) return "Vui lòng chọn sách cần đặt.";
+  if (proofBusy) return "Đang xử lý ảnh chuyển khoản, vui lòng đợi vài giây rồi gửi lại.";
+  if (CONFIG.proof.required && !proof) return "Vui lòng tải ảnh chuyển khoản minh chứng.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Email chưa hợp lệ.";
   if (name.length < 2) return "Vui lòng nhập họ và tên.";
   if (!/^(0|\+84)\d{9}$/.test(phone)) return "Số điện thoại chưa hợp lệ (ví dụ 0912345678).";
@@ -859,7 +927,8 @@ async function submitOrder(e){
     email: $("email").value.trim(), name: $("name").value.trim(),
     phone: $("phone").value.trim(), address: $("address").value.trim(),
     qty, combo: addons.length ? addons.join("; ") : "Không", total,
-    transferNote: transferNote(), note: $("note").value.trim()
+    transferNote: transferNote(), note: $("note").value.trim(),
+    proof: proof ? {name: proof.name, mime: proof.mime, data: proof.data} : null
   };
   const btn = $("submitBtn"); btn.disabled = true; $("status").textContent = "Đang ghi nhận đơn hàng…";
   try {
@@ -867,10 +936,10 @@ async function submitOrder(e){
       // text/plain để tránh preflight CORS với Google Apps Script; phản hồi dạng opaque nên không đọc được
       await fetch(CONFIG.orderEndpoint, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(order)});
     } else {
-      console.warn("Chưa cấu hình orderEndpoint: đơn chỉ hiển thị, không được gửi đi.", order);
+      console.warn("Chưa cấu hình orderEndpoint: đơn chỉ hiển thị, không được gửi đi.", {...order, proof: proof ? "(ảnh " + Math.round(proof.bytes / 1024) + " KB)" : null});
     }
     const r = (k,v) => `<div class="row"><span>${k}</span><b>${esc(v)}</b></div>`;
-    $("doneInfo").innerHTML = r("Sách", current.title) + r("Người đặt", order.name) + (addons.length ? r("Mua kèm", addons.join("; ")) : "") + r("Tổng tiền", vnd(total)) + r("Ngân hàng", CONFIG.bank.name) +
+    $("doneInfo").innerHTML = r("Sách", current.title) + r("Người đặt", order.name) + (addons.length ? r("Mua kèm", addons.join("; ")) : "") + r("Ảnh chuyển khoản", proof ? "Đã đính kèm" : "Chưa gửi — nhắn Zalo ảnh chuyển khoản") + r("Tổng tiền", vnd(total)) + r("Ngân hàng", CONFIG.bank.name) +
       r("Số tài khoản", CONFIG.bank.number) + r("Chủ tài khoản", CONFIG.bank.holder) + r("Nội dung chuyển khoản", order.transferNote);
     $("form").hidden = true; $("done").style.display = "block"; $("status").textContent = "";
     $("dat-sach").scrollIntoView();
@@ -888,6 +957,14 @@ document.addEventListener("click", e => {
   e.preventDefault(); (current ? $("dat-sach") : $("sach")).scrollIntoView({behavior: "smooth"});
 });
 ["input","change"].forEach(ev => $("form").addEventListener(ev, refresh));
+$("proofLabel").innerHTML = esc(CONFIG.proof.label) + (CONFIG.proof.required ? "" : ' <span class="opt-tag">(không bắt buộc)</span>');
+$("proofLabel").classList.toggle("req", !!CONFIG.proof.required);
+$("proofHint").textContent = CONFIG.proof.hint;
+$("proofBtn").addEventListener("click", () => $("proofFile").click());
+$("proofFile").addEventListener("change", e => onProofFile(e.target.files[0]));
+$("proofDel").addEventListener("click", () => setProof(null));
+["dragenter","dragover"].forEach(ev => $("proofBtn").addEventListener(ev, e => { e.preventDefault(); $("proofBtn").classList.add("drag"); }));
+["dragleave","drop"].forEach(ev => $("proofBtn").addEventListener(ev, e => { e.preventDefault(); $("proofBtn").classList.remove("drag"); if (ev === "drop") onProofFile(e.dataTransfer.files[0]); }));
 $("extras").addEventListener("click", e => {
   const btn = e.target.closest(".step button"); if (!btn) return;
   const item = btn.closest(".xitem"), id = item.dataset.id;
@@ -896,7 +973,7 @@ $("extras").addEventListener("click", e => {
   refresh();
 });
 $("form").addEventListener("submit", submitOrder);
-$("again").addEventListener("click", () => { $("form").reset(); extras = {}; renderExtras(); $("form").hidden = false; $("done").style.display = "none"; $("err").textContent = ""; refresh(); });
+$("again").addEventListener("click", () => { $("form").reset(); extras = {}; renderExtras(); setProof(null); $("form").hidden = false; $("done").style.display = "none"; $("err").textContent = ""; refresh(); });
 
 // link trực tiếp: #sach-<id> mở chi tiết, #dat-<id> mở thẳng form đặt sách của quyển đó
 (function(){

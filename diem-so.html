@@ -14,11 +14,35 @@ header{position:sticky;top:0;z-index:5;background:#fffdf9;border-top:3px solid #
 .btn{display:inline-block;padding:9px 16px;border-radius:11px;font:600 14px 'Be Vietnam Pro',sans-serif;text-decoration:none;border:1.5px solid #3f6b63;background:#3f6b63;color:#fff}
 .btn.ghost{background:#fffdf9;color:#315750;border-color:#eadfce}
 .btn:hover{opacity:.88}
-#viewer{max-width:900px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px;align-items:center}
-#viewer canvas{width:100%;height:auto;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.18);border-radius:3px}
-#msg{text-align:center;padding:40px 16px;color:#5d6678}
+#viewer,.viewer{max-width:900px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.viewer canvas,#viewer canvas{width:100%;height:auto;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.18);border-radius:3px}
+.msg,#msg{text-align:center;padding:40px 16px;color:#5d6678}
 .cta{text-align:center;padding:10px 16px 50px}
 .fallback{width:100%;height:85vh;border:0;background:#fff}
+
+/* ===== Học sinh đạt điểm cao (thiệp chúc mừng) ===== */
+.hl{max-width:1120px;margin:0 auto;padding:40px 16px 8px}
+.eyebrow{font:700 13px 'Montserrat',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#b0742a}
+.hl h2{font:800 clamp(26px,4vw,40px)/1.2 'Montserrat','Be Vietnam Pro',sans-serif;margin:10px 0 10px;color:#2a3f3a}
+.hl p{color:#6c7873;font-size:17px;max-width:720px}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 4px}
+.chips span{background:#fffdf9;border:1px solid #eadfce;border-radius:999px;padding:8px 16px;font:600 14px 'Be Vietnam Pro',sans-serif;color:#315750}
+.chips b{font-family:'Montserrat',sans-serif;color:#a63a2b}
+.cards{max-width:1120px;margin:0 auto;padding:18px 16px 10px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.cards figure{margin:0;cursor:zoom-in;border-radius:16px;overflow:hidden;border:1px solid #eadfce;background:#fff;box-shadow:0 6px 18px rgba(120,100,60,.12);transition:transform .2s,box-shadow .2s}
+.cards figure:hover{transform:translateY(-4px);box-shadow:0 14px 28px rgba(120,100,60,.2)}
+.cards img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover}
+.sect{max-width:1120px;margin:0 auto;padding:34px 16px 0}
+@media(max-width:900px){.cards{grid-template-columns:repeat(3,1fr);gap:12px}}
+@media(max-width:600px){.cards{grid-template-columns:repeat(2,1fr);gap:10px}.hl{padding-top:28px}}
+.lb{position:fixed;inset:0;z-index:50;background:rgba(15,18,28,.93);display:none;align-items:center;justify-content:center;padding:14px}
+.lb.on{display:flex}
+.lb img{max-width:min(94vw,820px);max-height:90vh;object-fit:contain;background:#fff;border-radius:8px}
+.lb button{position:absolute;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:26px;width:48px;height:48px;border-radius:50%;cursor:pointer}
+.lb button:hover{background:rgba(255,255,255,.3)}
+.lb .x{top:14px;right:14px}.lb .p{left:14px;top:50%;margin-top:-24px}.lb .n{right:14px;top:50%;margin-top:-24px}
+.lb .c{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#cfd6d3;font-size:14px}
+@media(max-width:560px){.lb .p,.lb .n{display:none}}
 </style>
 </head>
 <body>
@@ -29,29 +53,172 @@ header{position:sticky;top:0;z-index:5;background:#fffdf9;border-top:3px solid #
   <a class="btn" href="index.html#dat-chien-thuat">Đặt sách</a>
 </div></header>
 
+<div class="cards" id="cards"></div>
+
+<div class="sect"><div class="eyebrow">Bảng điểm năm 2025 · Khóa 2K7</div>
+  <a class="btn ghost" href="diem-so-2025.pdf" download style="margin-top:10px">Tải PDF năm 2025</a></div>
+<main id="viewer0" class="viewer"><div class="msg">Đang tải bảng điểm 2025…</div></main>
+
+<div class="sect"><div class="eyebrow">Bảng điểm chi tiết</div></div>
 <main id="viewer"><div id="msg">Đang tải bảng điểm…</div></main>
+<div class="sect"><div class="eyebrow">Bảng điểm năm 2023</div>
+  <a class="btn ghost" href="diem-so-2023.pdf" download style="margin-top:10px">Tải PDF năm 2023</a></div>
+<div class="cards" id="cards2023" style="margin-top:16px"></div>
+<main id="viewer2" class="viewer"><div class="msg">Đang tải bảng điểm 2023…</div></main>
+<div class="sect"><div class="eyebrow">Bảng điểm năm 2022</div>
+  <a class="btn ghost" href="diem-so-2022.pdf" download style="margin-top:10px">Tải PDF năm 2022</a></div>
+<main id="viewer3" class="viewer"><div class="msg">Đang tải bảng điểm 2022…</div></main>
 <div class="cta"><a class="btn" href="index.html#dat-chien-thuat">Đặt sách ngay</a></div>
 
 <!-- pdf.js vẽ từng trang ra canvas: hiển thị đủ trang trên cả điện thoại (iframe PDF trên iOS chỉ hiện trang 1) -->
+<div class="lb" id="lb" aria-modal="true" role="dialog">
+  <button class="x" id="lbX" aria-label="Đóng">×</button>
+  <button class="p" id="lbP" aria-label="Thiệp trước">‹</button>
+  <img id="lbImg" alt="">
+  <button class="n" id="lbN" aria-label="Thiệp sau">›</button>
+  <div class="c" id="lbC"></div>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
-const PDF_URL = "diem-so.pdf";   // đổi tên file PDF ở đây nếu cần
-const viewer = document.getElementById("viewer");
+/* Thiệp chúc mừng học sinh điểm cao: ảnh nằm trong thư mục diem-cao/ (xếp theo điểm giảm dần). Thêm/bớt dòng ở đây. */
+const CARDS = [
+ {
+  "src": "diem-cao/d01.jpg",
+  "alt": "Chúc mừng Nguyễn Kim Chi đạt 9,75 điểm"
+ },
+ {
+  "src": "diem-cao/d02.jpg",
+  "alt": "Chúc mừng Phạm Mai Anh đạt 9,75 điểm"
+ },
+ {
+  "src": "diem-cao/d03.jpg",
+  "alt": "Chúc mừng Nguyễn Thị Hà Linh đạt 9,75 điểm"
+ },
+ {
+  "src": "diem-cao/d04.jpg",
+  "alt": "Chúc mừng Nguyễn Quỳnh Như đạt 9,5 điểm"
+ },
+ {
+  "src": "diem-cao/d05.jpg",
+  "alt": "Chúc mừng Lê Đình Thảo đạt 9,5 điểm"
+ },
+ {
+  "src": "diem-cao/d06.jpg",
+  "alt": "Chúc mừng Lê Nhật Anh đạt 9,5 điểm"
+ },
+ {
+  "src": "diem-cao/d07.jpg",
+  "alt": "Chúc mừng Nguyễn Thị Hà Linh đạt 9,5 điểm"
+ },
+ {
+  "src": "diem-cao/d08.jpg",
+  "alt": "Chúc mừng Nguyễn Thị Ngọc Hà đạt 9,5 điểm"
+ },
+ {
+  "src": "diem-cao/d09.jpg",
+  "alt": "Chúc mừng Hoàng Lam Phương đạt 9,5 điểm"
+ },
+ {
+  "src": "diem-cao/d10.jpg",
+  "alt": "Chúc mừng Vũ Thị Tú Linh đạt 9,5 điểm"
+ },
+ {
+  "src": "diem-cao/d11.jpg",
+  "alt": "Chúc mừng Nguyễn Thái Sơn đạt 9,5 điểm"
+ },
+ {
+  "src": "diem-cao/d12.jpg",
+  "alt": "Chúc mừng Kiều Doãn Trường Sơn đạt 9,5 điểm"
+ },
+ {
+  "src": "diem-cao/d13.jpg",
+  "alt": "Chúc mừng Bùi Thị Thúy đạt 9,5 điểm"
+ },
+ {
+  "src": "diem-cao/d14.jpg",
+  "alt": "Chúc mừng Nguyễn Thái Thùy Dương đạt 9,25 điểm"
+ },
+ {
+  "src": "diem-cao/d15.jpg",
+  "alt": "Chúc mừng Nguyễn Phương Anh đạt 9,25 điểm"
+ },
+ {
+  "src": "diem-cao/d16.jpg",
+  "alt": "Chúc mừng Tạ Phương Thảo đạt 9,25 điểm"
+ },
+ {
+  "src": "diem-cao/d17.jpg",
+  "alt": "Chúc mừng Nguyễn Thị Hải Hằng đạt 9,25 điểm"
+ },
+ {
+  "src": "diem-cao/d18.jpg",
+  "alt": "Chúc mừng Tống Khánh Huyền đạt 9,25 điểm"
+ },
+ {
+  "src": "diem-cao/d19.jpg",
+  "alt": "Chúc mừng Nguyễn Mai Linh đạt 9,25 điểm"
+ },
+ {
+  "src": "diem-cao/d20.jpg",
+  "alt": "Chúc mừng Nguyễn Ngọc Phương Uyên đạt 9 điểm"
+ }
+];
 
-function fallback(reason){ // pdf.js hỏng/không tải được: dùng trình xem PDF của trình duyệt
+const CARDS_2023 = [
+  {src:"diem-cao-2023/n01.jpg", alt:"Chúc mừng Hoàng Thị Sinh đạt 9,75 điểm"},
+  {src:"diem-cao-2023/n02.jpg", alt:"Chúc mừng Kiều Mạnh Duy đạt 9,5 điểm"},
+  {src:"diem-cao-2023/n03.jpg", alt:"Chúc mừng Đoàn Ngọc Ly đạt 9,25 điểm"},
+  {src:"diem-cao-2023/n04.jpg", alt:"Chúc mừng Mai Thị Hằng đạt 9,25 điểm"},
+  {src:"diem-cao-2023/n05.jpg", alt:"Chúc mừng Vũ Thu Trang đạt 9,25 điểm"},
+  {src:"diem-cao-2023/n06.jpg", alt:"Chúc mừng Phạm Thị Linh Nhi đạt 9,25 điểm"}
+];
+let LIST = CARDS;   // danh sách thiệp đang xem trong lightbox
+function mountCards(el, list, eagerN){
+  el.innerHTML = list.map((c, i) =>
+    `<figure data-i="${i}"><img src="${c.src}" alt="${c.alt}" loading="${i < eagerN ? "eager" : "lazy"}"></figure>`).join("");
+  el.addEventListener("click", e => { const f = e.target.closest("figure"); if (f) { LIST = list; show(Number(f.dataset.i)); } });
+}
+const cards = document.getElementById("cards");
+mountCards(cards, CARDS, 8);
+mountCards(document.getElementById("cards2023"), CARDS_2023, 0);
+
+const lb = document.getElementById("lb"), lbImg = document.getElementById("lbImg"), lbC = document.getElementById("lbC");
+let cur = 0;
+function show(i){ cur = (i + LIST.length) % LIST.length; lbImg.src = LIST[cur].src; lbImg.alt = LIST[cur].alt; lbC.textContent = `${cur + 1} / ${LIST.length}`; lb.classList.add("on"); }
+function hide(){ lb.classList.remove("on"); }
+document.getElementById("lbX").onclick = hide;
+document.getElementById("lbP").onclick = e => { e.stopPropagation(); show(cur - 1); };
+document.getElementById("lbN").onclick = e => { e.stopPropagation(); show(cur + 1); };
+lb.addEventListener("click", e => { if (e.target === lb) hide(); });
+document.addEventListener("keydown", e => {
+  if (!lb.classList.contains("on")) return;
+  if (e.key === "Escape") hide();
+  if (e.key === "ArrowRight") show(cur + 1);
+  if (e.key === "ArrowLeft") show(cur - 1);
+});
+
+const PDFS = [
+  {url: "diem-so-2025.pdf", el: "viewer0"},    // bảng điểm năm 2025 (khóa 2K7)
+  {url: "diem-so.pdf",      el: "viewer"},    // bảng điểm chính
+  {url: "diem-so-2023.pdf", el: "viewer2"},   // bảng điểm năm 2023
+  {url: "diem-so-2022.pdf", el: "viewer3"}    // bảng điểm năm 2022
+];
+
+function fallback(box, url, reason){ // pdf.js hỏng/không tải được: dùng trình xem PDF của trình duyệt
   console.warn("pdf.js lỗi, dùng iframe:", reason);
-  viewer.innerHTML = `<iframe class="fallback" src="${PDF_URL}" title="Bảng điểm học sinh"></iframe>
-    <p style="text-align:center;font-size:14px">Không xem được? <a href="${PDF_URL}">Mở file PDF</a></p>`;
+  box.innerHTML = `<iframe class="fallback" src="${url}" title="Bảng điểm học sinh"></iframe>
+    <p style="text-align:center;font-size:14px">Không xem được? <a href="${url}">Mở file PDF</a></p>`;
 }
 
-async function renderPdf(){
+async function renderPdf(url, box){
   try {
     if (!window.pdfjsLib) throw new Error("Không tải được pdf.js");
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    const pdf = await pdfjsLib.getDocument(PDF_URL).promise;
-    viewer.innerHTML = "";
+    const pdf = await pdfjsLib.getDocument(url).promise;
+    box.innerHTML = "";
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const width = Math.min(viewer.clientWidth - 32, 900);
+    const width = Math.min(box.clientWidth - 32, 900);
     for (let i = 1; i <= pdf.numPages; i++) {          // vẽ tuần tự để không nghẽn bộ nhớ trên máy yếu
       const page = await pdf.getPage(i);
       const base = page.getViewport({scale: 1});
@@ -59,12 +226,12 @@ async function renderPdf(){
       const c = document.createElement("canvas");
       c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
       c.setAttribute("aria-label", `Trang ${i}/${pdf.numPages}`);
-      viewer.appendChild(c);
+      box.appendChild(c);
       await page.render({canvasContext: c.getContext("2d"), viewport: vp}).promise;
     }
-  } catch (e) { fallback(e); }
+  } catch (e) { fallback(box, url, e); }
 }
-renderPdf();
+(async () => { for (const p of PDFS) await renderPdf(p.url, document.getElementById(p.el)); })();
 </script>
 </body>
 </html>
